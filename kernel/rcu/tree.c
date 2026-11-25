@@ -268,6 +268,7 @@ void rcu_softirq_qs(void)
 			 "Illegal rcu_softirq_qs() in RCU read-side critical section");
 	rcu_qs();
 	rcu_preempt_deferred_qs(current);
+	rcu_momentary_eqs();
 	rcu_tasks_qs(current, false);
 }
 
@@ -2672,6 +2673,8 @@ static void rcu_do_batch(struct rcu_data *rdp)
 			cond_resched_tasks_rcu_qs();
 			lockdep_assert_irqs_enabled();
 			local_bh_disable();
+			if (!(count & 0xff))
+				rcu_momentary_eqs();
 			// But rcuc kthreads can delay quiescent-state
 			// reporting, so check time limits for them.
 			if (rdp->rcu_cpu_kthread_status == RCU_KTHREAD_RUNNING &&
