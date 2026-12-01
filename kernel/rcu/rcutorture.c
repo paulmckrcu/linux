@@ -3324,6 +3324,7 @@ rcu_torture_stats_print(void)
 	unsigned long version;
 	unsigned long writer_gp;
 	static unsigned long rtcv_snap = ULONG_MAX;
+	static unsigned long writer_gp_snap = ULONG_MAX;
 	static bool splatted;
 	struct task_struct *wtp;
 
@@ -3438,7 +3439,7 @@ rcu_torture_stats_print(void)
 
 	if (cur_ops->stats)
 		cur_ops->stats();
-	if (rtcv_snap == rcu_torture_current_version &&
+	if (rtcv_snap == version && writer_gp_snap == writer_gp &&
 	    rcu_access_pointer(rcu_torture_current) &&
 	    !rcu_stall_is_suppressed() &&
 	    rcu_inkernel_boot_has_ended()) {
@@ -3461,7 +3462,8 @@ rcu_torture_stats_print(void)
 			cur_ops->gp_kthread_dbg();
 		rcu_ftrace_dump(DUMP_ALL);
 	}
-	rtcv_snap = rcu_torture_current_version;
+	rtcv_snap = version;
+	writer_gp_snap = writer_gp;
 }
 
 /*
