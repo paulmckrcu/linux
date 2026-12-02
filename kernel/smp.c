@@ -48,8 +48,6 @@ static DEFINE_PER_CPU_ALIGNED(struct call_function_data, cfd_data);
 
 static DEFINE_PER_CPU_SHARED_ALIGNED(struct llist_head, call_single_queue);
 
-static DEFINE_PER_CPU(atomic_t, trigger_backtrace);
-
 static void __flush_smp_call_function_queue(bool warn_cpu_offline);
 
 int smpcfd_prepare_cpu(unsigned int cpu)
@@ -148,6 +146,8 @@ csd_do_func(smp_call_func_t func, void *info, call_single_data_t *csd)
 static DEFINE_STATIC_KEY_MAYBE(CONFIG_CSD_LOCK_WAIT_DEBUG_DEFAULT, csdlock_debug_enabled);
 
 #ifdef CONFIG_CSD_LOCK_WAIT_DEBUG
+
+static DEFINE_PER_CPU(atomic_t, trigger_backtrace);
 
 /*
  * Parse the csdlock_debug= kernel boot parameter.
