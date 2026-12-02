@@ -5852,6 +5852,15 @@ Kernel parameters
 			at five seconds.  All values will be rounded down
 			to the nearest value representable by jiffies.
 
+	rcutree.rcu_normal_max_gp_interval= [KNL]
+			Time interval in seconds to sample maximum
+			grace-period duration over, defaulting to
+			one minute.  At the end of each interval,
+			rcu_normal_max_gp_interval_tp() is passed the
+			maximum duration for that time interval, and
+			the maximum is reset to zero.  Use bpftrace or
+			similar to monitor the per-interval maximum.
+
 	rcutree.qhimark= [KNL]
 			Set threshold of queued RCU callbacks beyond which
 			batch limiting is disabled.
