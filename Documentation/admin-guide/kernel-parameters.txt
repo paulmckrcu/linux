@@ -5831,6 +5831,15 @@ Kernel parameters
 			When RCU_NOCB_CPU is set, also adjust the
 			priority of NOCB callback kthreads.
 
+	rcutree.max_normal_rcu_gp_interval= [KNL]
+			Time interval in seconds to sample maximum
+			grace-period duration over, defaulting to
+			one minute.  At the end of each interval,
+			rcu_normal_max_gp_interval_tp() is passed the
+			maximum duration for that time interval, and
+			the maximum is reset to zero.  Use bpftrace or
+			similar to monitor the per-interval maximum.
+
 	rcutree.nocb_nobypass_lim_per_jiffy= [KNL]
 			On callback-offloaded (rcu_nocbs) CPUs,
 			RCU reduces the lock contention that would

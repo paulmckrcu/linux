@@ -371,8 +371,9 @@ struct rcu_state {
 
 	unsigned long gp_seq ____cacheline_internodealigned_in_smp;
 						/* Grace-period sequence #. */
-	unsigned long gp_max;			/* Maximum GP duration in */
-						/*  jiffies. */
+	unsigned long gp_max;			/* Maximum GP duration in jiffies. */
+	unsigned long gp_max_int;		/* Maximum GP duration in current interval. */
+	unsigned long gp_max_int_start;		/* Start of current interval. */
 	struct task_struct *gp_kthread;		/* Task for grace periods. */
 	struct swait_queue_head gp_wq;		/* Where GP task waits. */
 	short gp_flags;				/* Commands for GP task. */
@@ -555,3 +556,6 @@ static void rcu_check_gp_start_stall(struct rcu_node *rnp, const unsigned long g
 
 /* Forward declarations for tree_exp.h. */
 static void sync_rcu_do_polled_gp(struct work_struct *wp);
+
+/* Dummy declarations for tracing. */
+void max_normal_rcu_gp_interval_tp(unsigned long gp_max);
