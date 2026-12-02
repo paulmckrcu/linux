@@ -48,8 +48,6 @@ static DEFINE_PER_CPU_ALIGNED(struct call_function_data, cfd_data);
 
 static DEFINE_PER_CPU_SHARED_ALIGNED(struct llist_head, call_single_queue);
 
-static DEFINE_PER_CPU(atomic_t, trigger_backtrace) = ATOMIC_INIT(1);
-
 static void __flush_smp_call_function_queue(bool warn_cpu_offline);
 
 int smpcfd_prepare_cpu(unsigned int cpu)
@@ -148,6 +146,8 @@ csd_do_func(smp_call_func_t func, void *info, call_single_data_t *csd)
 static DEFINE_STATIC_KEY_MAYBE(CONFIG_CSD_LOCK_WAIT_DEBUG_DEFAULT, csdlock_debug_enabled);
 
 #ifdef CONFIG_CSD_LOCK_WAIT_DEBUG
+
+static DEFINE_PER_CPU(atomic_t, trigger_backtrace);
 
 /*
  * Parse the csdlock_debug= kernel boot parameter.
@@ -263,6 +263,8 @@ static void csd_lock_print_unstuck(struct csd_wait_state *state, int cpu, u64 ts
 			 (s64)(ts_unstuck - state->ts_start));
 }
 
+static DEFINE_PER_CPU(bool, csd_lock_waiting);
+
 /*
  * Complain if too much time spent waiting.  Note that only
  * the CSD_TYPE_SYNC/ASYNC types provide the destination CPU,
@@ -341,8 +343,9 @@ static bool csd_lock_wait_toolong(call_single_data_t *csd, struct csd_wait_state
 		pr_alert("\tcsd: CSD lock (#%d) %s.\n",
 			 state->bug_id, !cpu_cur_csd ? "unresponsive" : "handling this request");
 	}
-	if (cpu >= 0) {
-		if (atomic_cmpxchg_acquire(&per_cpu(trigger_backtrace, cpu), 1, 0))
+	if (cpu >= 0 && cpu < nr_cpu_ids) {
+		if (!per_cpu(csd_lock_waiting, cpu) &&
+		    !atomic_cmpxchg_acquire(&per_cpu(trigger_backtrace, cpu), 0, 1))
 			dump_cpu_task(cpu);
 		if (!cpu_cur_csd) {
 			pr_alert("csd: Re-sending CSD lock (#%d) IPI from CPU#%02d to CPU#%02d\n", state->bug_id, raw_smp_processor_id(), cpu);
@@ -350,8 +353,6 @@ static bool csd_lock_wait_toolong(call_single_data_t *csd, struct csd_wait_state
 			state->ts_resend = ktime_get_mono_fast_ns();
 		}
 	}
-	if (firsttime)
-		dump_stack();
 	state->ts_report = ts_now;
 
 	return false;
@@ -370,6 +371,7 @@ static void __csd_lock_wait(call_single_data_t *csd)
 
 	guard(preempt)();
 
+	__this_cpu_write(csd_lock_waiting, true);
 	state.ts_report = state.ts_start = ktime_get_mono_fast_ns();
 	for (;;) {
 		if (csd_lock_wait_toolong(csd, &state))
@@ -377,6 +379,7 @@ static void __csd_lock_wait(call_single_data_t *csd)
 		cpu_relax();
 	}
 	smp_acquire__after_ctrl_dep();
+	__this_cpu_write(csd_lock_waiting, false);
 }
 
 static __always_inline void csd_lock_wait(call_single_data_t *csd)
@@ -564,13 +567,8 @@ static void __flush_smp_call_function_queue(bool warn_cpu_offline)
 	struct llist_node *entry, *prev;
 	struct llist_head *head;
 	static bool warned;
-	atomic_t *tbt;
 
 	lockdep_assert_irqs_disabled();
-
-	/* Allow waiters to send backtrace NMI from here onwards */
-	tbt = this_cpu_ptr(&trigger_backtrace);
-	atomic_set_release(tbt, 1);
 
 	head = this_cpu_ptr(&call_single_queue);
 	entry = llist_del_all(head);
