@@ -558,4 +558,4 @@ static void rcu_check_gp_start_stall(struct rcu_node *rnp, const unsigned long g
 static void sync_rcu_do_polled_gp(struct work_struct *wp);
 
 /* Dummy declarations for tracing. */
-void rcu_normal_max_gp_interval_tp(unsigned long gp_max);
+void max_normal_rcu_gp_interval_tp(unsigned long gp_max);

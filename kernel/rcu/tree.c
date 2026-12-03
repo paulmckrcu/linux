@@ -2175,15 +2175,15 @@ static noinline_for_stack void rcu_gp_fqs_loop(void)
 
 // Time interval (in seconds) to collect the maximum-duration grace
 // period over.
-static int rcu_normal_max_gp_interval = 60;
-module_param(rcu_normal_max_gp_interval, int, 0644);
+static int max_normal_rcu_gp_interval = 60;
+module_param(max_normal_rcu_gp_interval, int, 0644);
 
 // Tracepoint for per-interval RCU grace-period maxima.  The units
 // of gp_max are in jiffies, and its value gives the duration of
 // the longest grace period to complete during the just-ended time
 // interval.  The duration of the sampling periods is controlled by the
-// rcutree.rcu_normal_max_gp_interval kernel boot parameter.
-void rcu_normal_max_gp_interval_tp(unsigned long gp_max)
+// rcutree.max_normal_rcu_gp_interval kernel boot parameter.
+void noinline_for_tracing max_normal_rcu_gp_interval_tp(unsigned long gp_max)
 {
 	static volatile unsigned long dummy;
 
@@ -2215,8 +2215,8 @@ static noinline void rcu_gp_cleanup(void)
 		rcu_state.gp_max_int = gp_duration;
 	j = jiffies;
 	if (time_after(j, rcu_state.gp_max_int_start +
-			  READ_ONCE(rcu_normal_max_gp_interval) * HZ)) {
-		rcu_normal_max_gp_interval_tp(rcu_state.gp_max_int);
+			  READ_ONCE(max_normal_rcu_gp_interval) * HZ)) {
+		max_normal_rcu_gp_interval_tp(rcu_state.gp_max_int);
 		rcu_state.gp_max_int = 0;
 		rcu_state.gp_max_int_start = j;
 	}
