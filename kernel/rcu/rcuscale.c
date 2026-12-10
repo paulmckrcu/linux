@@ -460,6 +460,28 @@ static struct rcu_scale_ops tasks_tracing_ops = {
 
 #endif // #else // #ifdef CONFIG_TASKS_TRACE_RCU
 
+/*
+ * Definitions for rcu_barrier() scalability testing.
+ */
+
+static int rcu_barrier_scale_read_lock(void)
+{
+	return 0;
+}
+
+static void rcu_barrier_scale_read_unlock(int idx)
+{
+}
+
+static struct rcu_scale_ops rcu_barrier_ops = {
+	.ptype		= RCU_TASKS_FLAVOR,
+	.init		= rcu_sync_scale_init,
+	.readlock	= rcu_barrier_scale_read_lock,
+	.readunlock	= rcu_barrier_scale_read_unlock,
+	.sync		= rcu_barrier,
+	.name		= "rcu-barrier"
+};
+
 static unsigned long rcuscale_seq_diff(unsigned long new, unsigned long old)
 {
 	if (!cur_ops->gp_diff)
@@ -627,11 +649,13 @@ rcu_scale_writer(void *arg)
 	t = ktime_get_mono_fast_ns();
 	if (atomic_inc_return(&n_rcu_scale_writer_started) >= nrealwriters) {
 		t_rcu_scale_writer_started = t;
+		b_rcu_gp_test_started = 0;
 		if (gp_exp) {
-			b_rcu_gp_test_started =
-				cur_ops->exp_completed() / 2;
+			if (cur_ops->exp_completed)
+				b_rcu_gp_test_started = cur_ops->exp_completed() / 2;
 		} else {
-			b_rcu_gp_test_started = cur_ops->get_gp_seq();
+			if (cur_ops->get_gp_seq)
+				b_rcu_gp_test_started = cur_ops->get_gp_seq();
 		}
 	}
 
@@ -684,12 +708,14 @@ rcu_scale_writer(void *arg)
 				rcu_ftrace_dump(DUMP_ALL);
 				SCALEOUT_STRING("Test complete");
 				t_rcu_scale_writer_finished = t;
+				b_rcu_gp_test_finished = 0;
 				if (gp_exp) {
-					b_rcu_gp_test_finished =
-						cur_ops->exp_completed() / 2;
+					if (cur_ops->exp_completed)
+						b_rcu_gp_test_finished =
+							cur_ops->exp_completed() / 2;
 				} else {
-					b_rcu_gp_test_finished =
-						cur_ops->get_gp_seq();
+					if (cur_ops->get_gp_seq)
+						b_rcu_gp_test_finished = cur_ops->get_gp_seq();
 				}
 				if (shutdown_secs) {
 					wsp->wst_task = NULL;
@@ -1149,6 +1175,7 @@ rcu_scale_init(void)
 	static struct rcu_scale_ops *scale_ops[] = {
 		&rcu_ops, &srcu_ops, &srcua_ops, &srcud_ops,
 		TASKS_OPS TASKS_RUDE_OPS TASKS_TRACING_OPS
+		&rcu_barrier_ops,
 	};
 
 	if (!torture_init_begin(scale_type, verbose))
