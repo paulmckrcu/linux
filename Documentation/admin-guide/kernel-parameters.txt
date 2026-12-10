@@ -5840,6 +5840,10 @@ Kernel parameters
 			the maximum is reset to zero.  Use bpftrace or
 			similar to monitor the per-interval maximum.
 
+	rcutree.max_normal_rcu_gp_printk= [KNL]
+			A non-zero value activates a printk within the
+			rcu_normal_max_gp_interval_tp() function.
+
 	rcutree.nocb_nobypass_lim_per_jiffy= [KNL]
 			On callback-offloaded (rcu_nocbs) CPUs,
 			RCU reduces the lock contention that would

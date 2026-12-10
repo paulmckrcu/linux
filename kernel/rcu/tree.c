@@ -2173,9 +2173,11 @@ static noinline_for_stack void rcu_gp_fqs_loop(void)
 }
 
 // Time interval (in seconds) to collect the maximum-duration grace
-// period over.
+// period over, along with a flag to just printk() the data.
 static int max_normal_rcu_gp_interval = 60;
 module_param(max_normal_rcu_gp_interval, int, 0644);
+static bool max_normal_rcu_gp_printk = false;
+module_param(max_normal_rcu_gp_printk, bool, 0644);
 
 // Tracepoint for per-interval RCU grace-period maxima.  The units
 // of gp_max are in jiffies, and its value gives the duration of
@@ -2186,7 +2188,12 @@ void noinline_for_tracing max_normal_rcu_gp_interval_tp(unsigned long gp_max)
 {
 	static volatile unsigned long dummy;
 
-	dummy = gp_max;
+	if (max_normal_rcu_gp_printk) {
+		pr_alert("%s: Maximum RCU grace-period duration over past %d seconds: %u ms, since boot %u.\n",
+			 __func__, max_normal_rcu_gp_interval, jiffies_to_msecs(gp_max), jiffies_to_msecs(rcu_state.gp_max));
+	} else {
+		dummy = gp_max;
+	}
 }
 
 /*
