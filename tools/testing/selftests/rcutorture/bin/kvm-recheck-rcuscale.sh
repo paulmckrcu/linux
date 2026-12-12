@@ -32,7 +32,9 @@ sed -e 's/^\[[^]]*]//' < $i/console.log |
 awk '
 /-scale: .* gps: .* batches:/ {
 	ngps = $9;
-	nbatches = 1;
+	nbatches = $11;
+	if (nbatches == 0)
+		nbatches = 1;
 }
 
 /-scale: .*writer-duration/ {
