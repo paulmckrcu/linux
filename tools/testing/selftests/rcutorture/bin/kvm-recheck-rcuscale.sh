@@ -33,8 +33,6 @@ awk '
 /-scale: .* gps: .* batches:/ {
 	ngps = $9;
 	nbatches = $11;
-	if (nbatches == 0)
-		nbatches = 1;
 }
 
 /-scale: .*writer-duration/ {
@@ -86,6 +84,8 @@ END {
 	print "Maximum grace-period duration: " gptimes[newNR];
 	if (cputime != "")
 		cpustr = " CPU: " cputime;
+	if (nbatches == 0 || nbatches == "")
+		nbatches = 1;
 	print "Grace periods: " ngps + 0 " Batches: " nbatches + 0 " Ratio: " ngps / nbatches cpustr;
 	print "Computed from rcuscale printk output.";
 }'
