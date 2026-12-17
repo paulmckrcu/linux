@@ -4062,11 +4062,11 @@ void rcu_barrier(void)
 			smp_mb(); /* caller's subsequent code after above check. */
 			return;
 		}
+		div = div / 2;
 		if (div <= 0) {
 			mutex_lock(&rcu_state.barrier_mutex);
 			break;
 		}
-		div = div / 2;
 	}
 
 	/* Did someone else do our work for us? */
